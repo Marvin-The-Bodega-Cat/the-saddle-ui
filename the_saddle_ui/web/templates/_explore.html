@@ -1,0 +1,92 @@
+{# Explore wizard fragment #}
+<div class="explore-container">
+    <div class="view-header">
+        <h2>{{ icon }} Game Designer</h2>
+        <p class="subtitle">{{ descriptions[wizard.anchor] }}</p>
+    </div>
+
+    <div class="wizard-steps">
+        <div class="wizard-step {{ 'active' if wizard.current_step == 'anchor' else 'done' }}">
+            <span>1. Anchor</span>
+            <small>{{ wizard.anchor }}</small>
+        </div>
+        <div class="wizard-spacer">→</div>
+        <div class="wizard-step {{ 'active' if wizard.current_step == 'name' else ('done' if wizard.season_name else 'pending') }}">
+            <span>2. Name</span>
+            <small>{{ wizard.season_name or '...' }}</small>
+        </div>
+        <div class="wizard-spacer">→</div>
+        <div class="wizard-step {{ 'active' if wizard.current_step == 'tasks' else ('done' if wizard.tasks else 'pending') }}">
+            <span>3. Tasks</span>
+            <small>{{ wizard.tasks|length }} defined</small>
+        </div>
+        <div class="wizard-spacer">→</div>
+        <div class="wizard-step {{ 'active' if wizard.current_step == 'thresholds' else 'pending' }}">
+            <span>4. Thresholds</span>
+        </div>
+    </div>
+
+    <!-- Season Name -->
+    <div class="wizard-section">
+        <h3>Season Name</h3>
+        <form hx-post="/explore/name" hx-swap="none">
+            <input type="text" name="name" placeholder="My First Season" value="{{ wizard.season_name }}"
+                   class="wizard-input">
+            <input type="hidden" name="entity" value="{{ wizard.entity_id }}">
+            <button type="submit" class="action-btn">Set Name</button>
+        </form>
+    </div>
+
+    <!-- Tasks -->
+    <div class="wizard-section">
+        <h3>Tasks</h3>
+        {% if wizard.tasks %}
+        <div class="task-list">
+            {% for t in wizard.tasks %}
+            <div class="task-item">
+                <span class="task-id">[{{ t.id[:8] }}]</span>
+                <span class="task-prompt">{{ t.prompt[:80] }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form hx-post="/explore/add-task" hx-swap="none"
+              onsubmit="setTimeout(() => htmx.ajax('GET', '/explore?anchor={{ wizard.anchor }}', '#main-content'), 200)">
+            <input type="text" name="prompt" placeholder="Task prompt (e.g., 'Write a function...')" class="wizard-input">
+            <textarea name="rubric" placeholder="Rubric (one criterion per line, starting with -)" class="wizard-textarea" rows="3"></textarea>
+            <button type="submit" class="action-btn">+ Add Task</button>
+        </form>
+    </div>
+
+    <!-- Thresholds -->
+    <div class="wizard-section">
+        <h3>Thresholds</h3>
+        <form hx-post="/explore/thresholds" hx-swap="none" class="thresholds-form">
+            <div class="threshold-row">
+                <label>σ_floor: <input type="number" name="sigma_floor" value="{{ wizard.thresholds.sigma_floor }}" step="0.01" class="threshold-input"></label>
+                <label>σ_ceiling: <input type="number" name="sigma_ceiling" value="{{ wizard.thresholds.sigma_ceiling }}" step="0.01" class="threshold-input"></label>
+                <label>Cost: <input type="number" name="threshold_cost" value="{{ wizard.thresholds.threshold_cost }}" step="0.1" class="threshold-input"></label>
+            </div>
+            <div class="threshold-row">
+                <label>FF: <input type="number" name="threshold_ff" value="{{ wizard.thresholds.threshold_ff }}" step="0.01" class="threshold-input"></label>
+                <label>Window N: <input type="number" name="window_n" value="{{ wizard.thresholds.window_n }}" class="threshold-input"></label>
+                <label>Window Cap: <input type="number" name="window_cap" value="{{ wizard.thresholds.window_cap }}" class="threshold-input"></label>
+            </div>
+            <button type="submit" class="action-btn">Update Thresholds</button>
+        </form>
+    </div>
+
+    <!-- Save -->
+    <div class="wizard-section">
+        {% if wizard.saved %}
+        <div class="gate-pass" style="padding: 1em; font-size: 1.2em;">✓ Season saved. Switch to EXPLOIT mode.</div>
+        {% else %}
+        <button class="action-btn primary" style="font-size: 1.1em; padding: 0.8em 2em;"
+                hx-post="/explore/save" hx-swap="none"
+                onclick="setTimeout(() => htmx.ajax('GET', '/explore?anchor={{ wizard.anchor }}', '#main-content'), 200)">
+            💾 Save Season
+        </button>
+        {% endif %}
+    </div>
+</div>

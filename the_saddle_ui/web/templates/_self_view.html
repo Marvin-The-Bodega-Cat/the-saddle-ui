@@ -1,0 +1,68 @@
+{# Self view fragment — loaded via HTMX #}
+<div class="view-container">
+    <div class="view-header">
+        <h2>{{ icon }} {{ view.title }}</h2>
+        <p class="subtitle">{{ view.subtitle }}</p>
+    </div>
+
+    <div class="metrics-row">
+        <div class="metric-card">
+            <div class="metric-label">Calibration Error</div>
+            <div class="metric-value">{{ "%.3f"|format(dashboard.dashboard.stats.calibration_error) if dashboard.dashboard.stats else "---" }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">σ_w mean</div>
+            <div class="metric-value">{{ "%.3f"|format(dashboard.dashboard.stats.sigma_w_mean) if dashboard.dashboard.stats else "---" }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Resolved</div>
+            <div class="metric-value">{{ dashboard.dashboard.stats.resolved_count if dashboard.dashboard.stats else 0 }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">λ (cycles/day)</div>
+            <div class="metric-value">{{ "%.1f"|format(dashboard.dashboard.stats.lambda_rate) if dashboard.dashboard.stats else "---" }}</div>
+        </div>
+    </div>
+
+    <div class="insight-box">
+        {{ view.insight }}
+    </div>
+
+    <div class="progress-section">
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" style="width: {{ (dashboard.progress_pct * 100)|int }}%"></div>
+        </div>
+        <span class="progress-label">{{ "%.0f"|format(dashboard.progress_pct * 100) }}% through calibration window</span>
+    </div>
+
+    <div class="gate-section">
+        <h3>Graduation Gate</h3>
+        {% for c in dashboard.gate_status.conditions %}
+        <div class="gate-condition {{ 'gate-pass' if c.passed else 'gate-fail' }}">
+            {{ '✓' if c.passed else '✗' }} {{ c.name }}
+        </div>
+        {% endfor %}
+        {% if dashboard.gate_status.passed %}
+        <div class="gate-graduated">>>> GATE PASSED — graduating to SCALED <<<</div>
+        {% endif %}
+    </div>
+
+    <div class="receipt-feed">
+        <h3>Recent Receipts</h3>
+        {% if dashboard.dashboard.recent_receipts %}
+        {% for r in dashboard.dashboard.recent_receipts %}
+        <div class="receipt-row">
+            <span class="receipt-status {{ 'resolved' if r.status == 'resolved' else 'pending' }}">
+                {{ '✓' if r.status == 'resolved' else '…' }}
+            </span>
+            <span class="receipt-claim">{{ r.claim[:60] }}</span>
+            {% if r.sigma_w is not none %}
+            <span class="receipt-sigma">σ_w={{ "%.3f"|format(r.sigma_w) }}</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="empty-state">No receipts yet. Start a season to begin.</p>
+        {% endif %}
+    </div>
+</div>

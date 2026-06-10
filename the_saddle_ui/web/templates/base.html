@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Saddle — Calibration Dashboard</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <div class="logo">⎔ The Saddle</div>
+        <nav>
+            <button class="tab-btn active" hx-get="/view/self?phase=exploit" hx-target="#main-content" hx-trigger="click"
+                    onclick="document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">
+                🎯 Self
+            </button>
+            <button class="tab-btn" hx-get="/view/network?phase=exploit" hx-target="#main-content" hx-trigger="click"
+                    onclick="document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">
+                🔗 Network
+            </button>
+            <button class="tab-btn" hx-get="/view/reality?phase=exploit" hx-target="#main-content" hx-trigger="click"
+                    onclick="document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">
+                🌐 Reality
+            </button>
+        </nav>
+        <div class="phase-toggle">
+            <button id="btn-explore" class="phase-btn active" onclick="switchPhase('explore')">Explore (0→1)</button>
+            <button id="btn-exploit" class="phase-btn" onclick="switchPhase('exploit')">Exploit (1→n)</button>
+            <button class="action-btn" onclick="quickStart()">⚡ Quick Start</button>
+        </div>
+    </header>
+
+    <main id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer id="gate-bar">
+        <span class="gate-label">GATE:</span>
+        <span id="gate-sigma" class="gate-pending">σ_w ---</span>
+        <span class="gate-sep">|</span>
+        <span id="gate-cost" class="gate-pending">Cost ---</span>
+        <span class="gate-sep">|</span>
+        <span id="gate-ff" class="gate-pending">FF ---</span>
+    </footer>
+
+    <script>
+    let currentPhase = 'exploit';
+    let currentAnchor = 'self';
+
+    function switchPhase(phase) {
+        currentPhase = phase;
+        document.getElementById('btn-explore').classList.toggle('active', phase === 'explore');
+        document.getElementById('btn-exploit').classList.toggle('active', phase === 'exploit');
+        if (phase === 'explore') {
+            htmx.ajax('GET', '/explore?anchor=' + currentAnchor, '#main-content');
+        } else {
+            htmx.ajax('GET', '/view/' + currentAnchor + '?phase=exploit', '#main-content');
+        }
+    }
+
+    function quickStart() {
+        fetch('/explore/quick-start', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'anchor=' + currentAnchor
+        }).then(() => {
+            switchPhase('exploit');
+        });
+    }
+
+    // Load initial view
+    htmx.ajax('GET', '/view/self?phase=exploit', '#main-content');
+
+    // Poll gate status
+    setInterval(() => {
+        fetch('/api/gate?anchor=' + currentAnchor)
+            .then(r => r.json())
+            .then(data => {
+                if (data.gate) {
+                    updateGate('gate-sigma', data.gate.sigma_w_bounded_and_stable);
+                    updateGate('gate-cost', data.gate.maintenance_cost_below_threshold);
+                    updateGate('gate-ff', data.gate.field_faking_below_threshold);
+                }
+            });
+    }, 3000);
+
+    function updateGate(id, passed) {
+        const el = document.getElementById(id);
+        if (passed) {
+            el.textContent = el.textContent.replace('✗', '✓');
+            el.className = 'gate-pass';
+        } else {
+            el.textContent = el.textContent.replace('✓', '✗');
+            el.className = 'gate-fail';
+        }
+    }
+
+    // Track anchor from tab clicks
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const text = this.textContent.trim();
+            if (text.includes('Self')) currentAnchor = 'self';
+            else if (text.includes('Network')) currentAnchor = 'network';
+            else if (text.includes('Reality')) currentAnchor = 'reality';
+        });
+    });
+    </script>
+</body>
+</html>

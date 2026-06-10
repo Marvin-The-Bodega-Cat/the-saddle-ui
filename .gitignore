@@ -1,0 +1,26 @@
+# The Saddle — dependencies and venv
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Data directories (runtime, not source)
+data/
+/tmp/
+.saddle/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Other projects in this directory
+semantic_axis/

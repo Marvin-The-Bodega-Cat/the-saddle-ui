@@ -1,0 +1,37 @@
+{# Reality view fragment #}
+<div class="view-container">
+    <div class="view-header">
+        <h2>{{ icon }} {{ view.title }}</h2>
+        <p class="subtitle">{{ view.subtitle }}</p>
+    </div>
+
+    <div class="metrics-row">
+        <div class="metric-card">
+            <div class="metric-label">Data Points</div>
+            <div class="metric-value">{{ dashboard.dashboard.stats.resolved_count if dashboard.dashboard.stats else 0 }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">σ_w mean</div>
+            <div class="metric-value">{{ "%.3f"|format(dashboard.dashboard.stats.sigma_w_mean) if dashboard.dashboard.stats else "---" }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Calibration Error</div>
+            <div class="metric-value">{{ "%.3f"|format(dashboard.dashboard.stats.calibration_error) if dashboard.dashboard.stats else "---" }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">HCF Trend</div>
+            <div class="metric-value">{{ "%.4f"|format(dashboard.dashboard.stats.human_contribution_trend) if dashboard.dashboard.stats else "---" }}</div>
+        </div>
+    </div>
+
+    <div class="insight-box">{{ view.insight }}</div>
+
+    <div class="gate-section">
+        <h3>Graduation Gate</h3>
+        {% for c in dashboard.gate_status.conditions %}
+        <div class="gate-condition {{ 'gate-pass' if c.passed else 'gate-fail' }}">
+            {{ '✓' if c.passed else '✗' }} {{ c.name }}
+        </div>
+        {% endfor %}
+    </div>
+</div>
